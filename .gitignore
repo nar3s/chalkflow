@@ -1,0 +1,50 @@
+/target/
+/data/
+/node_modules/
+/Progress/
+/*.exe
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Local secrets and generated files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+token.json
+client_secret*.json
+*.log
+.DS_Store
+Thumbs.db
+
+# Local databases and temporary files
+*.sqlite
+*.sqlite-*
+*.sqlite3*
+*.db
+*.db-wal
+*.db-shm
+*.bak
+*.tmp
+
+# Private recording and local connector configuration
+/Vector-spaces-live-sync.mp4
+claude_desktop_config.json
+ngrok.yml
+
+# Local IDE settings
+.idea/
+.vscode/
+
+# Markdown and design documents
+*.md
+!/README.md

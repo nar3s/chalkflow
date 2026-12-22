@@ -1,0 +1,8 @@
+[
+  {"words":["vector","vectors","space","spaces","plane","grid"],"pieces":["vs3-grid","vs3-title"]},
+  {"words":["blue","blew"],"pieces":["vs3-u"]},
+  {"words":["red","read","tip"],"pieces":["vs3-v","vs3-t1"]},
+  {"words":["green","sum","resultant"],"pieces":["vs3-sum","vs3-t2"]},
+  {"words":["orange","double","doubling","scale","scaling","twice","four"],"pieces":["vs3-scale","vs3-t3"]},
+  {"words":["closed","closure","operations","rules","inside","stay"],"pieces":["vs3-t4"]}
+]

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proof Companion · Timing lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2ec;color:#192f36;font:16px/1.5 "Segoe UI",sans-serif}main{max-width:1040px;margin:auto;padding:5vh 4vw}small{font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#147267}h1{font:clamp(30px,5vw,48px)/1.15 Georgia,serif;margin:12px 0}p{margin:6px 0 18px}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}article,header{border-radius:16px;padding:20px;background:white;border:1px solid #d9dfd9}header{background:#18383e;color:white;margin:20px 0 16px}header small{color:#9ce6cd}h2{font-size:19px;margin:0}svg{width:100%;display:block;max-height:300px}svg text{fill:currentColor;font:italic 21px Georgia}path,line{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}g{color:#93a3a6}g.active{color:#007c69}#timer .active{color:#bf502a}.active line,.active path{stroke-width:6}.active text{font-weight:bold}output{display:block;font-weight:600}#phrase{font:24px/1.4 Georgia;min-height:2.8em;margin:6px 0}button{font:inherit;font-weight:600;border:1px solid #c8d1ce;background:white;color:#19383e;border-radius:9px;padding:9px 16px;cursor:pointer}button:first-child{background:#007264;color:white}button:disabled{opacity:.48;cursor:default}nav,footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}footer{justify-content:space-between}input{accent-color:#007264;vertical-align:middle}progress{accent-color:#74ddc9;width:100%;height:10px}#note{color:#47636a}article p{font-size:14px;color:#526872}#state{float:right;color:#b3e4d8} @media(max-width:650px){section{grid-template-columns:1fr}article{padding:12px}svg{max-height:180px}main{padding-top:20px}}
+</style>
+<main>
+<small>Proof Companion &nbsp; / &nbsp; Timing lab</small>
+<h1>Can the board wait for the words?</h1>
+<p>Run the example, then pause the speaker halfway through a sentence. Watch which board moves on without you.</p>
+<header><span id="state">Ready</span><small>Simulated playback · silent</small><div id="phrase" aria-live="polite">A triangle, three ideas, two ways to time the highlights.</div><progress id="progress" value="0" max="9"></progress></header>
+<section>
+<article id="timer"><h2>Fixed timers</h2><p>Three commands arrive on a schedule.</p><div></div><output></output></article>
+<article id="cue"><h2>Playback cues</h2><p>Focus follows the phrase being heard.</p><div></div><output></output></article>
+</section>
+<nav><button id="play">Run example</button><button id="pause" disabled>Pause speaker</button><button id="interrupt" disabled>Interrupt</button><button id="reset">Reset</button></nav>
+<footer><label>Voice starts <b id="lag">1.0</b> s late &nbsp;<input type="range" id="delay" min="0" max="4" step=".5" value="1"></label><label>Speech speed &nbsp;<input id="speed" type="range" min=".5" max="2" value="1" step=".25"> <b id="rate">1</b>×</label></footer>
+<p id="note">This simulation supplies a playback signal. A voice app that only sends tool calls needs a different approach: show one object, wait for the board to confirm, then explain it.</p>
+</main>
+<template id="diagram"><svg viewBox="0 0 380 245" role="img" aria-label="Triangle with base eight and perpendicular height five">
+<path d="M42 159L142 34L326 159" style="color:#435b65"/>
+<g><line x1="42" y1="159" x2="326" y2="159"/><text x="184" y="184" text-anchor="middle">b = 8</text></g>
+<g><path d="M142 34V159M142 144h15v15"/><text x="155" y="99">h = 5</text></g>
+<g><text x="184" y="226" text-anchor="middle">A = ½ × 8 × 5 = 20</text></g>
+</svg></template>
+<script>
+const el=id=>document.getElementById(id);
+const boards=['timer','cue'].map(id=>el(id));
+for(const board of boards)board.querySelector('div').append(el('diagram').content.cloneNode(true));
+const names=['Base','Height','Area'];
+const speech=['Start with the base. It measures eight units.','The perpendicular height is five units.','Half the base times the height gives twenty square units.'];
+let running=false,paused=false,wall=0,audio=0,last=0,frame=0;
+function paint(board,i){
+ board.querySelectorAll('g').forEach((g,k)=>g.classList.toggle('active',k===i));
+ board.querySelector('output').value=names[i]||'No highlight';
+}
+function tick(now){
+ if(!running)return;
+ const dt=Math.max(0,(now-last)/1000);last=now;
+ const delay=Number(el('delay').value);
+ const playable=Math.max(0,wall+dt-delay)-Math.max(0,wall-delay);
+ wall+=dt;
+ if(!paused)audio=Math.min(9,audio+playable*Number(el('speed').value));
+ const index=audio>0?Math.floor(audio/3):-1;
+ paint(boards[0],Math.floor(wall/3));
+ paint(boards[1],index);
+ el('state').textContent=paused?'Speaker paused':audio===0?'Buffering':'Speaking';
+ el('phrase').textContent=speech[index]||(audio===0?'Waiting for the voice channel…':'Explanation complete.');
+ el('progress').value=audio;
+ if(audio===9&&wall>=9){stop('Finished');return}
+ frame=requestAnimationFrame(tick);
+}
+function stop(label){
+ running=false;paused=false;cancelAnimationFrame(frame);
+ boards.forEach(board=>paint(board,-1));
+ el('state').textContent=label;
+ el('pause').textContent='Pause speaker';
+ el('interrupt').disabled=el('pause').disabled=true;
+ el('delay').disabled=false;el('play').textContent='Run again';
+}
+el('play').onclick=()=>{
+ stop('Ready');running=true;wall=audio=0;last=performance.now();
+ el('play').textContent='Restart';el('delay').disabled=true;
+ el('interrupt').disabled=el('pause').disabled=false;
+ frame=requestAnimationFrame(tick);
+};
+el('pause').onclick=()=>{paused=!paused;el('pause').textContent=paused?'Resume speaker':'Pause speaker'};
+el('interrupt').onclick=()=>{stop('Interrupted');el('phrase').textContent='Pending cues cancelled. The triangle stays on the board.'};
+el('reset').onclick=()=>{stop('Ready');el('progress').value=0;el('phrase').textContent='Ready for another explanation.'};
+el('delay').oninput=()=>el('lag').textContent=Number(el('delay').value).toFixed(1);
+el('speed').oninput=()=>el('rate').textContent=el('speed').value;
+boards.forEach(board=>paint(board,-1));
+</script></html>
